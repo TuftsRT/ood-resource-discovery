@@ -100,6 +100,42 @@ Examples:
 @partition_filter = :all
 ```
 
+## Application-Specific Resource Defaults
+
+An app can optionally override the initial resource values by setting
+`@resource_defaults` in its `form.yml.erb`, **before** loading the shared partial:
+
+```erb
+<%
+@partition_filter = :gpu
+@resource_defaults = {
+  num_cores: 8,
+  num_memory: 32,
+  bc_num_hours: 4,
+  num_gpus: 1
+}
+
+_partial_path = '/etc/ood/config/apps/dashboard/batch_connect/partials/resource_discovery.erb'
+_resource_result = ERB.new(File.read(_partial_path)).result(binding)
+%>
+```
+
+| Key | Built-in default | Unit |
+| --- | ---: | --- |
+| `num_cores` | 1 | CPU cores |
+| `num_memory` | 4 | GB per node |
+| `bc_num_hours` | 1 | hours |
+| `num_gpus` | 1 | GPUs per node |
+
+All keys are optional. Omitted keys retain their built-in defaults. Values may
+be integers or integer strings; invalid values fall back to the built-in default.
+Defaults are bounded by the generated field's minimum and discovered maximum.
+The browser continues to apply partition, GPU type, and QOS-specific limits.
+These are initial values, not minimum resource requirements; users can edit them.
+A GPU count override applies only to apps that render the `num_gpus` widget.
+When the GPU count is cleared by a CPU-only selection, switching back to a GPU
+selection restores the initial GPU count, subject to the current GPU limit.
+
 ## App Usage
 
 In an app's `form.yml.erb`, load the shared partial before `cluster:`.
