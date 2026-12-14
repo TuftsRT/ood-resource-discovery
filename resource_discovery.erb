@@ -565,6 +565,18 @@ def scope_partition_map(map, filter)
   map.select { |k, _| allowed.include?(k) || k == 'all' }
 end
 
+# Optional per-app resource defaults, set before loading this partial.
+# Accept integer values (or integer strings); invalid values use the built-in default.
+def resource_default(key, fallback, maximum)
+  overrides = @resource_defaults.is_a?(Hash) ? @resource_defaults : {}
+  raw = overrides.fetch(key) { overrides.fetch(key.to_s, fallback) }
+  value = case raw
+          when Integer then raw
+          when String then Integer(raw, 10, exception: false)
+          end
+  (value || fallback).clamp(1, [maximum.to_i, 1].max)
+end
+
 # Generate the complete num_gpus field definition
 def generate_num_gpus_field(filter: @partition_filter)
   scoped_map = scope_partition_gpu_map(@max_gpus_by_partition_and_gpu, filter)
@@ -579,7 +591,7 @@ def generate_num_gpus_field(filter: @partition_filter)
     label: "Number of GPUs"
     cacheable: false
     display: true
-    value: 1
+    value: #{resource_default(:num_gpus, 1, scoped_max)}
     min: 1
     max: #{scoped_max}
     step: 1
@@ -607,7 +619,7 @@ def generate_num_cores_field(filter: @partition_filter)
     widget: "number_field"
     label: "Number of CPU cores"
     cacheable: false
-    value: 1
+    value: #{resource_default(:num_cores, 1, scoped_max)}
     min: 1
     max: #{scoped_max}
     step: 1
@@ -638,7 +650,7 @@ def generate_num_memory_field(filter: @partition_filter)
     label: "Memory per node (GB)"
     cacheable: false
     display: true
-    value: 4
+    value: #{resource_default(:num_memory, 4, max_memory_gb)}
     min: 1
     max: #{max_memory_gb}
     step: 1
@@ -663,7 +675,7 @@ def generate_num_hours_field(filter: @partition_filter)
   field_yaml = <<~YAML
   bc_num_hours:
     cacheable: false
-    value: 1
+    value: #{resource_default(:bc_num_hours, 1, scoped_max)}
     min: 1
     max: #{scoped_max}
     step: 1
